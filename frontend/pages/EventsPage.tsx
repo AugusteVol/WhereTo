@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import type { EventItem } from "../types/event";
+import CreateEvent from "../components/createEvent";
 
 export default function EventsPage() {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showCreate, setShowCreate] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -44,6 +46,8 @@ export default function EventsPage() {
   return(
     <section>
       <h1>Events</h1>
+      <button onClick={() => setShowCreate(true)}>Create event</button>
+      {showCreate && <CreateEvent onClose={() => setShowCreate(false)} />}
       <ul>
         {events.map((event) => (
           <li key={event.id}>
