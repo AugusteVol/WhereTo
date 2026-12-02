@@ -15,6 +15,7 @@ public class EventsController(AppDbContext db) : ControllerBase
 {
     /// <summary>Grąžina visus renginius.</summary>
     [HttpGet]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(IEnumerable<EventResponse>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IEnumerable<EventResponse>>> GetUpcoming(CancellationToken ct)
     {
@@ -37,6 +38,7 @@ public class EventsController(AppDbContext db) : ControllerBase
 
     /// <summary>Grąžina miestus, kuriuose vyksta renginiai.</summary>
     [HttpGet("cities")]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(IEnumerable<string>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IEnumerable<string>>> GetCities(CancellationToken ct)
     {
@@ -52,6 +54,7 @@ public class EventsController(AppDbContext db) : ControllerBase
 
     /// <summary>Grąžina renginio bilietų prieinamumą.</summary>
     [HttpGet("{eventId:int}/availability")]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(EventAvailabilityResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<EventAvailabilityResponse>> GetAvailability(int eventId, CancellationToken ct)
@@ -79,6 +82,7 @@ public class EventsController(AppDbContext db) : ControllerBase
 
     /// <summary>Grąžina vieną renginį pagal ID.</summary>
     [HttpGet("{id:int}")]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(EventResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<EventResponse>> GetById(int id, CancellationToken ct)
