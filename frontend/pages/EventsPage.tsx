@@ -52,8 +52,15 @@ export default function EventsPage() {
               {event.category} · {event.city} · {event.venue}
             </p>
             <p>
+              {event.description}
+            </p>
+            <p>
+              Organizer: {event.organizationName}
+            </p>
+            <p>
               {new Date(event.date).toLocaleString()} — {event.price} €
             </p>
+            <button>Pirkti bilietą</button>
           </li>
         ))}
       </ul>

@@ -17,7 +17,7 @@ public class EventsController(AppDbContext db) : ControllerBase
     [HttpGet]
     [AllowAnonymous]
     [ProducesResponseType(typeof(IEnumerable<EventResponse>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<IEnumerable<EventResponse>>> GetUpcoming(CancellationToken ct)
+    public async Task<ActionResult<IEnumerable<EventResponse>>> GetAllEvents(CancellationToken ct)
     {
         var events = await db.Events
             .AsNoTracking()
@@ -26,10 +26,12 @@ public class EventsController(AppDbContext db) : ControllerBase
                 Id = e.Id,
                 Title = e.Title,
                 Category = e.Category,
+                Description = e.Description,
                 Venue = e.Venue,
                 City = e.City,
                 Date = e.EventDate,
-                Price = e.StartingPrice
+                Price = e.StartingPrice,
+                OrganizationName = e.Organization != null ? e.Organization.Name : null
             })
             .ToListAsync(ct);
 

@@ -15,7 +15,6 @@ public static class EventSeeder
 
         int? OrganizationAt(int index) => index < organizationIds.Count ? organizationIds[index] : null;
 
-        // Datos skaiciuojamos nuo siandien
         var today = DateTime.Today;
 
         var events = new[]

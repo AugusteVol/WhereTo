@@ -2,10 +2,12 @@ export interface EventItem {
   id: number;
   title: string;
   category: string;
+  description: string;
   venue: string;
   city: string;
   date: string;
   price: number;
+  organizationName: string | null;
 }
 
 export interface EventRequest {
