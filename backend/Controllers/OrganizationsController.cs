@@ -15,6 +15,7 @@ public class OrganizationsController(AppDbContext db) : ControllerBase
 {
     /// <summary>Grąžina visas organizacijas.</summary>
     [HttpGet]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(IEnumerable<OrganizationResponse>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IEnumerable<OrganizationResponse>>> GetAll(CancellationToken ct)
     {
@@ -40,6 +41,7 @@ public class OrganizationsController(AppDbContext db) : ControllerBase
 
     /// <summary>Grąžina visus organizacijos renginius.</summary>
     [HttpGet("{id:int}/events")]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(IEnumerable<EventResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<IEnumerable<EventResponse>>> GetEvents(int id, CancellationToken ct)
