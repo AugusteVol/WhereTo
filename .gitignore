@@ -3,3 +3,9 @@ obj/
 *.db
 *.db-shm
 *.db-wal
+
+# Frontend
+node_modules/
+dist/
+*.tsbuildinfo
+npm-debug.log*
