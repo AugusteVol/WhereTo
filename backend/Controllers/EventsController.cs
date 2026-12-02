@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using WhereTo.Api.Data;
 using WhereTo.Api.Dtos;
 using WhereTo.Api.Models;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace WhereTo.Api.Controllers;
 
@@ -36,6 +37,30 @@ public class EventsController(AppDbContext db) : ControllerBase
             .ToListAsync(ct);
 
         return Ok(events);
+    }
+
+    [HttpGet("random")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(EventResponse), StatusCodes.Status200OK)]
+    public async Task<ActionResult<EventResponse>> GetRandomId(CancellationToken ct)
+    {
+        var item = await db.Events
+            .AsNoTracking()
+            .OrderBy(e => EF.Functions.Random())
+            .Select(e => new EventResponse
+            {
+                Id = e.Id,
+                Title = e.Title,
+                Category = e.Category,
+                Description = e.Description,
+                Venue = e.Venue,
+                City = e.City,
+                Date = e.EventDate,
+                Price = e.StartingPrice,
+                OrganizationName = e.Organization != null ? e.Organization.Name : null
+            })
+            .FirstOrDefaultAsync(ct);
+        return item is null ? NotFoundResult() : Ok(item);
     }
 
     /// <summary>Grąžina miestus, kuriuose vyksta renginiai.</summary>
