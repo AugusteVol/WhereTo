@@ -281,10 +281,10 @@ public class TicketsController(AppDbContext db) : ControllerBase
         return Ok(response);
     }
 
-    /// <summary>Ištrina bilietą.</summary>
+    /// <summary>Ištrina bilietą ir grąžina vietą į renginį. Leidžiama tik savininkui arba administratoriui.</summary>
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = "Admin")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
     {
@@ -298,8 +298,20 @@ public class TicketsController(AppDbContext db) : ControllerBase
             });
         }
 
+        var isOwner = int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var currentAccountId)
+            && currentAccountId == ticket.AccountId;
+        if (!isOwner && !User.IsInRole("Admin"))
+        {
+            return Forbid();
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
         db.Tickets.Remove(ticket);
         await db.SaveChangesAsync(ct);
+        await db.Events
+            .Where(e => e.Id == ticket.EventId)
+            .ExecuteUpdateAsync(s => s.SetProperty(e => e.AvailableTickets, e => e.AvailableTickets + 1), ct);
+        await transaction.CommitAsync(ct);
 
         return NoContent();
     }
