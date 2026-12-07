@@ -9,16 +9,13 @@ dotnet build
 dotnet run
 ```
 
-Pirmo paleidimo metu automatiškai sukuriamas `whereto.db`, lentelės ir pavyzdiniai duomenys
-
-- API: http://localhost:4000
+Pirmo paleidimo metu automatiškai sukuriamas `whereto.db`, lentelės ir pavyzdiniai duomenys.
 
 ## Autentifikacija
 
-`POST /api/accounts/login` grąžina trumpai galiojantį access tokeną ir 30 dienų
-refresh tokeną. Pasibaigus access tokeno galiojimui, siųskite refresh tokeną į
-`POST /api/accounts/refresh`; senas refresh tokenas bus rotuojamas ir nebegalės
-būti panaudotas dar kartą. Atsijungimui naudokite `POST /api/accounts/logout`.
+`POST /api/accounts/login` grąžina trumpai galiojantį access tokeną JSON atsakyme
+ir nustato `HttpOnly`, `SameSite=Strict` refresh slapuką. Naršyklėje access tokenas 
+laikomas tik atmintyje.
 
 ## Reikalavimai
 

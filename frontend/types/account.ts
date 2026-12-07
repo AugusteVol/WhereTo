@@ -19,15 +19,9 @@ export interface LoginRequest {
   password: string;
 }
 
-export interface RefreshTokenRequest {
-  refreshToken: string;
-}
-
 export interface AuthResponse {
   token: string;
   expiresAt: string;
-  refreshToken: string;
-  refreshTokenExpiresAt: string;
   account: Account;
 }
 
@@ -36,6 +30,7 @@ export type AccountTickets = Ticket[];
 export interface AccessTokenClaims {
   sub: string;
   unique_name?: string;
-  role: AccountRole;
+  role?: AccountRole;
+  "http://schemas.microsoft.com/ws/2008/06/identity/claims/role"?: AccountRole;
   exp: number;
 }

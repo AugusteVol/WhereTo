@@ -1,8 +1,11 @@
 import { useState, type SubmitEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../src/auth";
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { login } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -14,18 +17,7 @@ export default function LoginPage() {
     setSubmitting(true);
 
     try {
-      const response = await fetch("/api/accounts/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-
-      if (!response.ok) {
-        const problem = (await response.json()) as { title?: string };
-        setError(problem.title ?? `Request failed with status ${response.status}`);
-        return;
-      }
-
+      await login({ email, password });
       navigate("/");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unknown error");
@@ -38,6 +30,7 @@ export default function LoginPage() {
     <div>
         <h1>WhereTo</h1>
       <div>
+        {location.state?.registered === true && <p>Account created. Please sign in.</p>}
         <form onSubmit={handleSubmit}>
           <div>
             <label>

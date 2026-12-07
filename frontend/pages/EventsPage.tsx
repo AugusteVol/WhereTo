@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
 import type { EventItem } from "../types/event";
 import CreateEvent from "../components/createEvent";
+import Header from "../components/header";
+import { useAuth } from "../src/auth";
 
 export default function EventsPage() {
+  const { status, role } = useAuth();
   const [events, setEvents] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -39,15 +42,17 @@ export default function EventsPage() {
     };
   },[])
 
-  if (loading) return <p>Loading events, wait...</p>
-  if (error) return <p>Couldn't load events: {error}</p>
-  if(events.length == 0) return <p>No events found.</p>
-
   return(
     <section>
+      <Header />
       <h1>Events</h1>
-      <button onClick={() => setShowCreate(true)}>Create event</button>
-      {showCreate && <CreateEvent onClose={() => setShowCreate(false)} />}
+      {status === "authenticated" && role === "Admin" && (
+        <button onClick={() => setShowCreate(true)}>Create event</button>
+      )}
+      {showCreate && status === "authenticated" && role === "Admin" && <CreateEvent onClose={() => setShowCreate(false)} />}
+      {loading && <p>Loading events, wait...</p>}
+      {error && <p>Couldn't load events: {error}</p>}
+      {!loading && !error && events.length === 0 && <p>No events found.</p>}
       <ul>
         {events.map((event) => (
           <li key={event.id}>
