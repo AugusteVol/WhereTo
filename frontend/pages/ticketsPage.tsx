@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Ticket } from "../types/ticket";
 import Header from "../components/header";
+import DeleteTicket from "../components/deleteTicket";
 import { useAuth } from "../src/auth";
 
 export default function TicketsPage() {
@@ -8,6 +9,7 @@ export default function TicketsPage() {
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [ticketToDelete, setTicketToDelete] = useState<Ticket | null>(null);
 
   useEffect(() => {
     if (status !== "authenticated") {
@@ -45,6 +47,17 @@ export default function TicketsPage() {
     <section>
       <Header />
       <h1>My tickets</h1>
+      {ticketToDelete && status === "authenticated" && (
+        <DeleteTicket
+          key={ticketToDelete.id}
+          ticket={ticketToDelete}
+          onClose={() => setTicketToDelete(null)}
+          onDeleted={(id) => {
+            setTickets((current) => current.filter((ticket) => ticket.id !== id));
+            setTicketToDelete(null);
+          }}
+        />
+      )}
       {status !== "authenticated" && <p>Please sign in to see your tickets.</p>}
       {status === "authenticated" && loading && <p>Loading tickets, wait...</p>}
       {status === "authenticated" && error && <p>Couldn't load tickets: {error}</p>}
@@ -62,6 +75,7 @@ export default function TicketsPage() {
             <p>
               Price: {ticket.price} € · Purchased: {new Date(ticket.purchasedAt).toLocaleString()}
             </p>
+            <button type="button" onClick={() => setTicketToDelete(ticket)}>Delete ticket</button>
           </li>
         ))}
       </ul>
