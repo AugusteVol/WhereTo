@@ -1,0 +1,62 @@
+import { useEffect, useState } from "react";
+import type { Organization } from "../types/organization";
+import Header from "../components/header";
+
+export default function OrganisationsPage() {
+  const [organisations, setOrganisations] = useState<Organization[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadOrganisations() {
+      try {
+        const response = await fetch("/api/organizations");
+
+        if (!response.ok) {
+          throw new Error(`Request failed with status ${response.status}`);
+        }
+
+        const data = (await response.json()) as Organization[];
+        if (!cancelled) {
+          setOrganisations(data);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : "Unknown error");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    loadOrganisations();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return (
+    <section>
+      <Header />
+      <h1>Organisations</h1>
+      {loading && <p>Loading organisations, wait...</p>}
+      {error && <p>Couldn't load organisations: {error}</p>}
+      {!loading && !error && organisations.length === 0 && <p>No organisations found.</p>}
+      <ul>
+        {organisations.map((organisation) => (
+          <li key={organisation.id}>
+            <h2>{organisation.name}</h2>
+            {organisation.description && <p>{organisation.description}</p>}
+            {organisation.email && <p>Email: {organisation.email}</p>}
+            {organisation.website && (
+              <p>
+                Website: <a href={organisation.website} target="_blank" rel="noreferrer">{organisation.website}</a>
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
