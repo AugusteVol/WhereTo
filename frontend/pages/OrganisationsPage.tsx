@@ -49,7 +49,7 @@ export default function OrganisationsPage() {
   }, []);
 
   return (
-    <section>
+    <main className="page">
       <Header />
       <h1>Organisations</h1>
       {isAdmin && <button type="button" onClick={() => setShowCreate(true)}>Create organisation</button>}
@@ -88,7 +88,7 @@ export default function OrganisationsPage() {
       {!loading && !error && organisations.length === 0 && <p>No organisations found.</p>}
       <ul>
         {organisations.map((organisation) => (
-          <li key={organisation.id}>
+          <li className="card" key={organisation.id}>
             <h2>{organisation.name}</h2>
             {organisation.description && <p>{organisation.description}</p>}
             {organisation.email && <p>Email: {organisation.email}</p>}
@@ -109,6 +109,6 @@ export default function OrganisationsPage() {
           </li>
         ))}
       </ul>
-    </section>
+    </main>
   );
 }

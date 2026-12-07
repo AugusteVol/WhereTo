@@ -39,7 +39,7 @@ export default function OrganizationEvents() {
   }, [id]);
 
   return (
-    <section>
+    <main className="page">
       <Header />
       <h1>Organisation events</h1>
       {loading && <p>Loading events, wait...</p>}
@@ -47,7 +47,7 @@ export default function OrganizationEvents() {
       {!loading && !error && events.length === 0 && <p>There are currently no events!</p>}
       <ul>
         {events.map((event) => (
-          <li key={event.id}>
+          <li className="card" key={event.id}>
             <h2>{event.title}</h2>
             <p>
               {event.category} · {event.city} · {event.venue}
@@ -58,6 +58,6 @@ export default function OrganizationEvents() {
           </li>
         ))}
       </ul>
-    </section>
+    </main>
   );
 }

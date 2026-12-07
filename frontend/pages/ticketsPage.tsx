@@ -58,7 +58,7 @@ export default function TicketsPage() {
   }, [status, authenticatedFetch, page, pageSize, reloadKey]);
 
   return (
-    <section>
+    <main className="page">
       <Header />
       <h1>My tickets</h1>
       {ticketToDelete && status === "authenticated" && (
@@ -78,7 +78,7 @@ export default function TicketsPage() {
       {status === "authenticated" && !loading && !error && tickets.length === 0 && <p>You have no tickets yet.</p>}
       <ul>
         {tickets.map((ticket) => (
-          <li key={ticket.id}>
+          <li className="card" key={ticket.id}>
             <h2>{ticket.eventTitle}</h2>
             <p>
               {ticket.category} · {ticket.city} · {ticket.venue}
@@ -122,6 +122,6 @@ export default function TicketsPage() {
           </label>
         </nav>
       )}
-    </section>
+    </main>
   );
 }

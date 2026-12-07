@@ -75,7 +75,7 @@ export default function EventsPage() {
   }
 
   return(
-    <section>
+    <main className="page">
       <Header />
       <h1>Events</h1>
       {status === "authenticated" && role === "Admin" && (
@@ -108,7 +108,7 @@ export default function EventsPage() {
       {!loading && !error && events.length === 0 && <p>No events found.</p>}
       <ul>
         {events.map((event) => (
-          <li key={event.id}>
+          <li className="card" key={event.id}>
             <h2>{event.title}</h2>
             <p>
               {event.category} · {event.city} · {event.venue}
@@ -141,6 +141,6 @@ export default function EventsPage() {
           </li>
         ))}
       </ul>
-    </section>
+    </main>
   );
 }
