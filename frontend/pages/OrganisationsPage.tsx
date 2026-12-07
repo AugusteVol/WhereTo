@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { Organization } from "../types/organization";
 import Header from "../components/header";
 import EditOrganisation from "../components/editOrganisation";
+import DeleteOrganisation from "../components/deleteOrganization";
 import { useAuth } from "../src/auth";
 
 export default function OrganisationsPage() {
@@ -10,6 +11,7 @@ export default function OrganisationsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [organisationToEdit, setOrganisationToEdit] = useState<Organization | null>(null);
+  const [organisationToDelete, setOrganisationToDelete] = useState<Organization | null>(null);
   const isAdmin = status === "authenticated" && role === "Admin";
 
   useEffect(() => {
@@ -56,6 +58,16 @@ export default function OrganisationsPage() {
           }}
         />
       )}
+      {organisationToDelete && isAdmin && (
+        <DeleteOrganisation
+          organisation={organisationToDelete}
+          onClose={() => setOrganisationToDelete(null)}
+          onDeleted={(id) => {
+            setOrganisations((current) => current.filter((organisation) => organisation.id !== id));
+            setOrganisationToDelete(null);
+          }}
+        />
+      )}
       {loading && <p>Loading organisations, wait...</p>}
       {error && <p>Couldn't load organisations: {error}</p>}
       {!loading && !error && organisations.length === 0 && <p>No organisations found.</p>}
@@ -72,7 +84,10 @@ export default function OrganisationsPage() {
             )}
             <p>{organisation.isApproved ? "Approved" : "Not approved"}</p>
             {isAdmin && (
-              <button type="button" onClick={() => setOrganisationToEdit(organisation)}>Edit organisation</button>
+              <>
+                <button type="button" onClick={() => setOrganisationToEdit(organisation)}>Edit organisation</button>
+                <button type="button" onClick={() => setOrganisationToDelete(organisation)}>Delete organisation</button>
+              </>
             )}
             
           </li>
