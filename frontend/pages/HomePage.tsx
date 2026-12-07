@@ -2,6 +2,7 @@ import Header from "../components/header";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import type { EventItem } from "../types/event";
+import { eventImages } from "../src/eventImages";
 
 export default function HomePage() {
   const [event, setEvent] = useState<EventItem | null>(null);
@@ -48,6 +49,7 @@ export default function HomePage() {
       {!loading && !error && !event && <p>No event found.</p>}
       {event && (
         <article className="card">
+          {eventImages.has(event.title) && <img src={eventImages.get(event.title)} alt={event.title} />}
           <p>Picked for you</p>
           <h2>{event.title}</h2>
           <p>{event.category} · {event.city} · {event.venue}</p>

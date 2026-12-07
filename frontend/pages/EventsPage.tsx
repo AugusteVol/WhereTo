@@ -5,6 +5,7 @@ import DeleteEvent from "../components/deleteEvent";
 import EditEvent from "../components/editEvent";
 import Header from "../components/header";
 import { useAuth } from "../src/auth";
+import { eventImages } from "../src/eventImages";
 
 export default function EventsPage() {
   const { status, role, authenticatedFetch } = useAuth();
@@ -16,7 +17,6 @@ export default function EventsPage() {
   const [eventToEdit, setEventToEdit] = useState<EventItem | null>(null);
   const [purchasingId, setPurchasingId] = useState<number | null>(null);
   const [purchase, setPurchase] = useState<{ eventId: number; kind: "success" | "error"; message: string } | null>(null);
-
   useEffect(() => {
     if (status !== "authenticated" || role !== "Admin") {
       setEventToDelete(null);
@@ -109,6 +109,7 @@ export default function EventsPage() {
       <ul>
         {events.map((event) => (
           <li className="card" key={event.id}>
+            {eventImages.has(event.title) && <img src={eventImages.get(event.title)} alt={event.title} />}
             <h2>{event.title}</h2>
             <p>
               {event.category} · {event.city} · {event.venue}
