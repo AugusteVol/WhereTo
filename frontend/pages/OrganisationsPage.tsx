@@ -3,6 +3,7 @@ import type { Organization } from "../types/organization";
 import Header from "../components/header";
 import EditOrganisation from "../components/editOrganisation";
 import DeleteOrganisation from "../components/deleteOrganization";
+import CreateOrganisation from "../components/createOrganization";
 import { useAuth } from "../src/auth";
 
 export default function OrganisationsPage() {
@@ -10,6 +11,7 @@ export default function OrganisationsPage() {
   const [organisations, setOrganisations] = useState<Organization[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showCreate, setShowCreate] = useState(false);
   const [organisationToEdit, setOrganisationToEdit] = useState<Organization | null>(null);
   const [organisationToDelete, setOrganisationToDelete] = useState<Organization | null>(null);
   const isAdmin = status === "authenticated" && role === "Admin";
@@ -47,6 +49,16 @@ export default function OrganisationsPage() {
     <section>
       <Header />
       <h1>Organisations</h1>
+      {isAdmin && <button type="button" onClick={() => setShowCreate(true)}>Create organisation</button>}
+      {showCreate && isAdmin && (
+        <CreateOrganisation
+          onClose={() => setShowCreate(false)}
+          onCreated={(created) => {
+            setOrganisations((current) => [...current, created]);
+            setShowCreate(false);
+          }}
+        />
+      )}
       {organisationToEdit && isAdmin && (
         <EditOrganisation
           key={organisationToEdit.id}
