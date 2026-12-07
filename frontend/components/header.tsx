@@ -1,5 +1,10 @@
 import { Link } from "react-router-dom";
 import { useState } from "react";
+import AddLocationAltIcon from "@mui/icons-material/AddLocationAlt";
+import AttributionIcon from '@mui/icons-material/Attribution';
+import HomeIcon from '@mui/icons-material/Home';
+import ConfirmationNumberIcon from '@mui/icons-material/ConfirmationNumber';
+import CloudQueueIcon from '@mui/icons-material/CloudQueue';
 import { useAuth } from "../src/auth";
 
 export default function Header() {
@@ -18,7 +23,7 @@ export default function Header() {
   return (
     <header className="header">
       <div className="header-top">
-        <h1>WhereTo</h1>
+        <h1><CloudQueueIcon fontSize="medium" aria-hidden="true" />WhereTo</h1>
         {status === "loading" && <span>Checking session...</span>}
         {status === "authenticated" && (
           <div>
@@ -36,23 +41,23 @@ export default function Header() {
         </p>
       )}
       {logoutError && <p>{logoutError} <button type="button" onClick={handleLogout}>Retry logout</button></p>}
-      <div className="header-bottom">
-        <input type="search" placeholder="Search" />
-        <button type="button">Search</button>
-      </div>
       <nav className="header-nav">
         <Link to="/">
+          <HomeIcon fontSize="small" aria-hidden="true" />
           Home
         </Link>
         <Link to="/events">
+          <AddLocationAltIcon fontSize="small" aria-hidden="true" />
           Events
         </Link>
         <Link to="/organisations">
+          <AttributionIcon fontSize="small" aria-hidden="true" />
           Organisations
         </Link>
 
       {status === "authenticated" && (
           <Link to="/tickets">
+            <ConfirmationNumberIcon fontSize="small" aria-hidden="true" />
             My tickets
           </Link>
       )}
