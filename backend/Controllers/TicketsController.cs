@@ -16,8 +16,10 @@ public class TicketsController(AppDbContext db) : ControllerBase
 {
     /// <summary>Grąžina puslapiuotą bilietų sąrašą.</summary>
     [HttpGet]
+    [Authorize(Roles = "Admin")]
     [ProducesResponseType(typeof(PagedTicketResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<PagedTicketResponse>> GetAll(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
