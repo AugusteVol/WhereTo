@@ -50,6 +50,11 @@ export default function Header() {
           Events
         </Link>
       </div>
+      <div>
+        <Link to="/organisations" role="button">
+          Organisations
+        </Link>
+      </div>
     </header>
   );
 }
