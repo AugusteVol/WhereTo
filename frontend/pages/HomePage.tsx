@@ -1,7 +1,7 @@
 import Header from "../components/header";
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import type { EventItem } from "../types/event";
-import "../index.css";
 
 export default function HomePage() {
   const [event, setEvent] = useState<EventItem | null>(null);
@@ -40,13 +40,22 @@ export default function HomePage() {
   },[])
 
   return(
-    <section>
+    <main className="page">
       <Header />
-      <h1>HomePage</h1>
+      <h1>Find your next favorite event!</h1>
       {loading && <p>Loading event, wait...</p>}
       {error && <p>Couldn't load event: {error}</p>}
       {!loading && !error && !event && <p>No event found.</p>}
-      {event && <p>{event.title}</p>}
-    </section>
+      {event && (
+        <article className="card">
+          <p>Picked for you</p>
+          <h2>{event.title}</h2>
+          <p>{event.category} · {event.city} · {event.venue}</p>
+          <p>{event.description}</p>
+          <p>{new Date(event.date).toLocaleString()} · {event.price} €</p>
+          <Link to="/events">Explore events</Link>
+        </article>
+      )}
+    </main>
   );
 }

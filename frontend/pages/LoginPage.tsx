@@ -27,10 +27,11 @@ export default function LoginPage() {
   }
 
   return (
-    <div>
-        <h1>WhereTo</h1>
-      <div>
-        {location.state?.registered === true && <p>Account created. Please sign in.</p>}
+    <main className="page auth-page">
+      <h1>WhereTo</h1>
+      <div className="card">
+        <h2>Welcome back</h2>
+        {location.state?.registered === true && <p role="status">Account created. Please sign in.</p>}
         <form onSubmit={handleSubmit}>
           <div>
             <label>
@@ -55,11 +56,11 @@ export default function LoginPage() {
             </label>
           </div>
           <button type="submit" disabled={submitting}>
-            Login
+            {submitting ? "Signing in..." : "Sign in"}
           </button>
-          {error && <p>{error}</p>}
+          {error && <p role="alert">{error}</p>}
         </form>
       </div>
-    </div>
+    </main>
   );
 }

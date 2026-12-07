@@ -40,28 +40,23 @@ export default function Header() {
         <input type="search" placeholder="Search" />
         <button type="button">Search</button>
       </div>
-      <div>
-        <Link to="/" role="button">
+      <nav className="header-nav">
+        <Link to="/">
           Home
         </Link>
-      </div>
-      <div>
-        <Link to="/events" role="button">
+        <Link to="/events">
           Events
         </Link>
-      </div>
-      <div>
-        <Link to="/organisations" role="button">
+        <Link to="/organisations">
           Organisations
         </Link>
-      </div>
+
       {status === "authenticated" && (
-        <div>
-          <Link to="/tickets" role="button">
+          <Link to="/tickets">
             My tickets
           </Link>
-        </div>
       )}
+      </nav>
     </header>
   );
 }
