@@ -2,7 +2,7 @@ import Header from "../components/header";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import type { EventItem } from "../types/event";
-import { eventImages } from "../src/eventImages";
+import { eventImages } from "../types/eventImages";
 
 export default function HomePage() {
   const [event, setEvent] = useState<EventItem | null>(null);

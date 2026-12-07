@@ -5,7 +5,7 @@ import DeleteEvent from "../components/deleteEvent";
 import EditEvent from "../components/editEvent";
 import Header from "../components/header";
 import { useAuth } from "../src/auth";
-import { eventImages } from "../src/eventImages";
+import { eventImages } from "../types/eventImages";
 
 export default function EventsPage() {
   const { status, role, authenticatedFetch } = useAuth();
