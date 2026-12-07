@@ -7,13 +7,15 @@ import Header from "../components/header";
 import { useAuth } from "../src/auth";
 
 export default function EventsPage() {
-  const { status, role } = useAuth();
+  const { status, role, authenticatedFetch } = useAuth();
   const [events, setEvents] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [eventToDelete, setEventToDelete] = useState<EventItem | null>(null);
   const [eventToEdit, setEventToEdit] = useState<EventItem | null>(null);
+  const [purchasingId, setPurchasingId] = useState<number | null>(null);
+  const [purchase, setPurchase] = useState<{ eventId: number; kind: "success" | "error"; message: string } | null>(null);
 
   useEffect(() => {
     if (status !== "authenticated" || role !== "Admin") {
@@ -52,6 +54,25 @@ export default function EventsPage() {
       cancelled = true;
     };
   },[])
+
+  async function purchaseTicket(event: EventItem) {
+    setPurchasingId(event.id);
+    setPurchase(null);
+    try {
+      const response = await authenticatedFetch(`/api/tickets/purchase/${event.id}`, { method: "POST" });
+      if (!response.ok) {
+        const problem = await response.json().catch(() => null);
+        throw new Error(problem?.title ?? `Request failed with status ${response.status}`);
+      }
+      setEvents((current) =>
+        current.map((item) => item.id === event.id ? { ...item, availableTickets: item.availableTickets - 1 } : item));
+      setPurchase({ eventId: event.id, kind: "success", message: "Ticket purchased." });
+    } catch (err) {
+      setPurchase({ eventId: event.id, kind: "error", message: err instanceof Error ? err.message : "Purchase failed." });
+    } finally {
+      setPurchasingId(null);
+    }
+  }
 
   return(
     <section>
@@ -101,7 +122,16 @@ export default function EventsPage() {
             <p>
               {new Date(event.date).toLocaleString()} — {event.price} €
             </p>
-            <button>Pirkti bilietą</button>
+            <button
+              type="button"
+              onClick={() => purchaseTicket(event)}
+              disabled={event.availableTickets <= 0 || purchasingId === event.id}
+            >
+              {event.availableTickets <= 0 ? "Sold out" : purchasingId === event.id ? "Buying..." : "Buy ticket"}
+            </button>
+            {purchase?.eventId === event.id && (
+              <p role={purchase.kind === "error" ? "alert" : "status"}>{purchase.message}</p>
+            )}
             {status === "authenticated" && role === "Admin" && (
               <>
                 <button type="button" onClick={() => setEventToEdit(event)}>Edit event</button>

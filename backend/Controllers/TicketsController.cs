@@ -69,9 +69,11 @@ public class TicketsController(AppDbContext db) : ControllerBase
 
     /// <summary>Sukuria naują bilietą.</summary>
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     [ProducesResponseType(typeof(TicketResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<TicketResponse>> Create(TicketRequest request, CancellationToken ct)
     {
         if (!await db.Events.AnyAsync(e => e.Id == request.EventId, ct))
@@ -92,6 +94,13 @@ public class TicketsController(AppDbContext db) : ControllerBase
             });
         }
 
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
+        if (!await ReserveTicketAsync(request.EventId, ct))
+        {
+            return TicketsSoldOut();
+        }
+
         var ticket = new Ticket
         {
             EventId = request.EventId,
@@ -102,6 +111,7 @@ public class TicketsController(AppDbContext db) : ControllerBase
 
         db.Tickets.Add(ticket);
         await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
 
         var response = await db.Tickets
             .AsNoTracking()
@@ -163,23 +173,11 @@ public class TicketsController(AppDbContext db) : ControllerBase
             });
         }
 
-        // Atominis sumažinimas: jei bilietų nebeliko, nieko nekeičiama ir grąžinama 409.
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
-        var reserved = await db.Events
-            .Where(e => e.Id == eventId && e.AvailableTickets > 0)
-            .ExecuteUpdateAsync(update => update.SetProperty(
-                e => e.AvailableTickets,
-                e => e.AvailableTickets - 1), ct);
-
-        if (reserved == 0)
+        if (!await ReserveTicketAsync(eventId, ct))
         {
-            return Conflict(new ProblemDetails
-            {
-                Status = StatusCodes.Status409Conflict,
-                Title = "Tickets sold out.",
-                Detail = "No tickets are available for this event."
-            });
+            return TicketsSoldOut();
         }
 
         var ticket = new Ticket
@@ -329,6 +327,21 @@ public class TicketsController(AppDbContext db) : ControllerBase
             })
             : Ok(owner);
     }
+
+    // Single conditional UPDATE: it only succeeds while seats remain, so concurrent buyers cannot oversell.
+    private async Task<bool> ReserveTicketAsync(int eventId, CancellationToken ct) =>
+        await db.Events
+            .Where(e => e.Id == eventId && e.AvailableTickets > 0)
+            .ExecuteUpdateAsync(update => update.SetProperty(
+                e => e.AvailableTickets,
+                e => e.AvailableTickets - 1), ct) > 0;
+
+    private ConflictObjectResult TicketsSoldOut() => Conflict(new ProblemDetails
+    {
+        Status = StatusCodes.Status409Conflict,
+        Title = "Tickets sold out.",
+        Detail = "No tickets are available for this event."
+    });
 
     private IEnumerable<HypermediaLink> TicketLinks(int ticketId) =>
     [
