@@ -55,6 +55,13 @@ export default function Header() {
           Organisations
         </Link>
       </div>
+      {status === "authenticated" && (
+        <div>
+          <Link to="/tickets" role="button">
+            My tickets
+          </Link>
+        </div>
+      )}
     </header>
   );
 }

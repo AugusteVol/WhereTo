@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authorization;
@@ -153,12 +154,32 @@ public class AccountsController(AppDbContext db, JwtTokenService tokens, IWebHos
         return CreatedAtAction(nameof(GetById), new { accountId = account.Id }, ToResponse(account));
     }
 
-    /// <summary>Grąžina paskyrai priklausančius bilietus.</summary>
+    /// <summary>Grąžina prisijungusios paskyros bilietus.</summary>
+    [HttpGet("me/tickets")]
+    [ProducesResponseType(typeof(IEnumerable<TicketResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<IEnumerable<TicketResponse>>> GetMyTickets(CancellationToken ct)
+    {
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var accountId))
+        {
+            return Unauthorized();
+        }
+
+        return Ok(await LoadTicketsAsync(accountId, ct));
+    }
+
+    /// <summary>Grąžina paskyrai priklausančius bilietus. Leidžiama tik savininkui arba administratoriui.</summary>
     [HttpGet("{accountId:int}/tickets")]
     [ProducesResponseType(typeof(IEnumerable<TicketResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<IEnumerable<TicketResponse>>> GetTickets(int accountId, CancellationToken ct)
     {
+        if (!User.IsInRole("Admin") && !IsCurrentAccount(accountId))
+        {
+            return Forbid();
+        }
+
         if (!await db.Accounts.AnyAsync(a => a.Id == accountId, ct))
         {
             return NotFound(new ProblemDetails
@@ -168,7 +189,14 @@ public class AccountsController(AppDbContext db, JwtTokenService tokens, IWebHos
             });
         }
 
-        var tickets = await db.Tickets
+        return Ok(await LoadTicketsAsync(accountId, ct));
+    }
+
+    private bool IsCurrentAccount(int accountId) =>
+        int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var currentId) && currentId == accountId;
+
+    private Task<List<TicketResponse>> LoadTicketsAsync(int accountId, CancellationToken ct) =>
+        db.Tickets
             .AsNoTracking()
             .Where(t => t.AccountId == accountId)
             .Select(t => new TicketResponse
@@ -185,8 +213,6 @@ public class AccountsController(AppDbContext db, JwtTokenService tokens, IWebHos
             })
             .ToListAsync(ct);
 
-        return Ok(tickets);
-    }
     
     private static AccountResponse ToResponse(Account account) => new()
     {
