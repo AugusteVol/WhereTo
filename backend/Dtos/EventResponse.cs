@@ -12,4 +12,7 @@ public class EventResponse
     public DateTime Date { get; set; }
     public decimal Price { get; set; }
     public string? OrganizationName { get; set; }
+    public int? OrganizationId { get; set; }
+    public int TotalTickets { get; set; }
+    public int AvailableTickets { get; set; }
 }
