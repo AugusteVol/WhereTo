@@ -82,7 +82,7 @@ export default function CreateEvent({ onClose }: CreateEventProps) {
         <form className="event-form" onSubmit={handleSubmit}>
             <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" />
             <input required value={category} onChange={(e) => setCategory(e.target.value)} placeholder="Category" />
-            <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Description" />
+            <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Description" rows={4} />
             <input required value={venue} onChange={(e) => setVenue(e.target.value)} placeholder="Venue" />
             <input required value={city} onChange={(e) => setCity(e.target.value)} placeholder="City" />
             <input required type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} placeholder="Start date" />

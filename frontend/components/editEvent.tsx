@@ -96,7 +96,7 @@ export default function EditEvent({ event, onClose, onSaved }: EditEventProps) {
             <form className="event-form" onSubmit={handleSubmit}>
                 <label>Title <input name="title" required maxLength={100} defaultValue={event.title} /></label>
                 <label>Category <input name="category" required maxLength={80} defaultValue={event.category} /></label>
-                <label>Description <input name="description" defaultValue={event.description ?? ""} /></label>
+                <label>Description <textarea name="description" rows={4} defaultValue={event.description ?? ""} /></label>
                 <label>Venue <input name="venue" required maxLength={150} defaultValue={event.venue} /></label>
                 <label>City <input name="city" required maxLength={100} defaultValue={event.city} /></label>
                 <label>Start date <input name="date" required type="datetime-local" step="0.001" defaultValue={localDateTime(event.date)} onChange={() => setDateChanged(true)} /></label>
