@@ -9,7 +9,8 @@ dotnet build
 dotnet run
 ```
 
-Pirmo paleidimo metu automatiškai sukuriamas `whereto.db`, lentelės ir pavyzdiniai duomenys.
+Pirmo paleidimo metu automatiškai sukuriamas `whereto.db` ir lentelės.
+Pavyzdiniai duomenys sukuriami tik `Development` aplinkoje.
 
 ## Autentifikacija
 
@@ -18,6 +19,8 @@ ir nustato `HttpOnly`, `SameSite=Strict` refresh slapuką. Naršyklėje access t
 laikomas tik atmintyje.
 
 ## Reikalavimai
+
+.NET 10 SDK.
 
 Plėtinys **SQLite Viewer** - lengvesnei duomenų bazės peržiūrai.
 
