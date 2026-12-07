@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import type { Organization } from "../types/organization";
 import Header from "../components/header";
 import EditOrganisation from "../components/editOrganisation";
 import DeleteOrganisation from "../components/deleteOrganization";
 import CreateOrganisation from "../components/createOrganization";
 import { useAuth } from "../src/auth";
+
 
 export default function OrganisationsPage() {
   const { status, role } = useAuth();
@@ -15,6 +17,7 @@ export default function OrganisationsPage() {
   const [organisationToEdit, setOrganisationToEdit] = useState<Organization | null>(null);
   const [organisationToDelete, setOrganisationToDelete] = useState<Organization | null>(null);
   const isAdmin = status === "authenticated" && role === "Admin";
+  const navigate = useNavigate();
 
   useEffect(() => {
     let cancelled = false;
@@ -95,6 +98,7 @@ export default function OrganisationsPage() {
               </p>
             )}
             <p>{organisation.isApproved ? "Approved" : "Not approved"}</p>
+            <button type="button" onClick={() => navigate(`/organisations/${organisation.id}/events`)}>Their events</button>
             {isAdmin && (
               <>
                 <button type="button" onClick={() => setOrganisationToEdit(organisation)}>Edit organisation</button>

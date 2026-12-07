@@ -7,6 +7,7 @@ import LoginPage from "../pages/LoginPage";
 import EventsPage from "../pages/EventsPage";
 import TicketsPage from "../pages/ticketsPage";
 import OrganisationsPage from "../pages/OrganisationsPage";
+import OrganizationEvents from "../pages/OrganizationEvents";
 import { AuthProvider } from "./auth";
 
 createRoot(document.getElementById("root")!).render(
@@ -20,6 +21,7 @@ createRoot(document.getElementById("root")!).render(
           <Route path="/events" element={<EventsPage />} />
           <Route path="/tickets" element={<TicketsPage />} />
           <Route path="/organisations" element={<OrganisationsPage />} />
+          <Route path="/organisations/:id/events" element={<OrganizationEvents />} />
         </Routes>
       </AuthProvider>
     </BrowserRouter>

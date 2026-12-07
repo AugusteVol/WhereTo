@@ -1,5 +1,3 @@
-import type { EventItem } from "./event";
-
 export interface Organization {
   id: number;
   name: string;
@@ -18,4 +16,12 @@ export interface OrganizationRequest {
   isApproved: boolean;
 }
 
-export type OrganizationEvents = EventItem[];
+export interface OrganizationEvent {
+  id: number;
+  title: string;
+  category: string;
+  venue: string;
+  city: string;
+  date: string;
+  price: number;
+}
