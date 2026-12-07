@@ -20,3 +20,24 @@
   flex: 1 1 200px;
   min-width: 0;
 }
+
+.event-dialog {
+  box-sizing: border-box;
+  width: min(420px, 90vw);
+  max-height: 90vh;
+}
+
+.event-form {
+  display: grid;
+  gap: 8px;
+}
+
+.event-form label {
+  display: grid;
+  gap: 4px;
+}
+
+.event-form-actions {
+  display: flex;
+  gap: 8px;
+}

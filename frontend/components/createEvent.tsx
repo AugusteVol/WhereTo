@@ -1,4 +1,4 @@
-import { useState, type SubmitEvent } from "react";
+import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import type { EventRequest } from "../types/event";
 import { useAuth } from "../src/auth";
 
@@ -8,6 +8,7 @@ type CreateEventProps = {
 
 export default function CreateEvent({ onClose }: CreateEventProps) {
     const { authenticatedFetch } = useAuth();
+    const dialog = useRef<HTMLDialogElement>(null);
     const [title, setTitle] = useState("");
     const [category, setCategory] = useState("");
     const [description, setDescription] = useState("");
@@ -18,6 +19,13 @@ export default function CreateEvent({ onClose }: CreateEventProps) {
     const [totalTickets, setTotalTickets] = useState("");
     const [error, setError] = useState<string | null>(null);
     const [submitting, setSubmitting] = useState(false);
+
+    useEffect(() => {
+        const element = dialog.current;
+        if (!element) return;
+        element.showModal();
+        return () => element.close();
+    }, []);
 
     async function handleSubmit(e: SubmitEvent<HTMLFormElement>){
         e.preventDefault();
@@ -61,9 +69,17 @@ export default function CreateEvent({ onClose }: CreateEventProps) {
         }
     }
     return (
-        <div>
-        <h2>Create event</h2>
-        <form onSubmit={handleSubmit}>
+        <dialog
+            ref={dialog}
+            className="event-dialog"
+            aria-labelledby="create-event-title"
+            onCancel={(e) => {
+                e.preventDefault();
+                if (!submitting) onClose();
+            }}
+        >
+        <h2 id="create-event-title">Create event</h2>
+        <form className="event-form" onSubmit={handleSubmit}>
             <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" />
             <input required value={category} onChange={(e) => setCategory(e.target.value)} placeholder="Category" />
             <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Description" />
@@ -72,10 +88,12 @@ export default function CreateEvent({ onClose }: CreateEventProps) {
             <input required type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} placeholder="Start date" />
             <input type="number" min="0" step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Ticket price" />
             <input type="number" min="0" step="1" value={totalTickets} onChange={(e) => setTotalTickets(e.target.value)} placeholder="Total ticket amount" />
-            <button type="submit" disabled={submitting}>{submitting ? "Creating..." : "Create"}</button>
-            <button type="button" onClick={onClose}>Cancel</button>
-            {error && <p>{error}</p>}
+            <div className="event-form-actions">
+                <button type="submit" disabled={submitting}>{submitting ? "Creating..." : "Create"}</button>
+                <button type="button" onClick={onClose} disabled={submitting}>Cancel</button>
+            </div>
+            {error && <p role="alert">{error}</p>}
         </form>
-        </div>
+        </dialog>
     );
 }

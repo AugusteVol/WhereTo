@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { EventItem } from "../types/event";
 import CreateEvent from "../components/createEvent";
 import DeleteEvent from "../components/deleteEvent";
+import EditEvent from "../components/editEvent";
 import Header from "../components/header";
 import { useAuth } from "../src/auth";
 
@@ -12,9 +13,13 @@ export default function EventsPage() {
   const [error, setError] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [eventToDelete, setEventToDelete] = useState<EventItem | null>(null);
+  const [eventToEdit, setEventToEdit] = useState<EventItem | null>(null);
 
   useEffect(() => {
-    if (status !== "authenticated" || role !== "Admin") setEventToDelete(null);
+    if (status !== "authenticated" || role !== "Admin") {
+      setEventToDelete(null);
+      setEventToEdit(null);
+    }
   }, [status, role]);
 
   useEffect(() => {
@@ -56,6 +61,17 @@ export default function EventsPage() {
         <button onClick={() => setShowCreate(true)}>Create event</button>
       )}
       {showCreate && status === "authenticated" && role === "Admin" && <CreateEvent onClose={() => setShowCreate(false)} />}
+      {eventToEdit && status === "authenticated" && role === "Admin" && (
+        <EditEvent
+          key={eventToEdit.id}
+          event={eventToEdit}
+          onClose={() => setEventToEdit(null)}
+          onSaved={(updated) => {
+            setEvents((current) => current.map((event) => event.id === updated.id ? updated : event));
+            setEventToEdit(null);
+          }}
+        />
+      )}
       {eventToDelete && status === "authenticated" && role === "Admin" && (
         <DeleteEvent
           event={eventToDelete}
@@ -87,7 +103,10 @@ export default function EventsPage() {
             </p>
             <button>Pirkti bilietą</button>
             {status === "authenticated" && role === "Admin" && (
-              <button type="button" onClick={() => setEventToDelete(event)}>Delete event</button>
+              <>
+                <button type="button" onClick={() => setEventToEdit(event)}>Edit event</button>
+                <button type="button" onClick={() => setEventToDelete(event)}>Delete event</button>
+              </>
             )}
           </li>
         ))}

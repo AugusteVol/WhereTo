@@ -32,6 +32,9 @@ public class EventsController(AppDbContext db) : ControllerBase
                 City = e.City,
                 Date = e.EventDate,
                 Price = e.StartingPrice,
+                OrganizationId = e.OrganizationId,
+                TotalTickets = e.TotalTickets,
+                AvailableTickets = e.AvailableTickets,
                 OrganizationName = e.Organization != null ? e.Organization.Name : null
             })
             .ToListAsync(ct);
@@ -57,6 +60,9 @@ public class EventsController(AppDbContext db) : ControllerBase
                 City = e.City,
                 Date = e.EventDate,
                 Price = e.StartingPrice,
+                OrganizationId = e.OrganizationId,
+                TotalTickets = e.TotalTickets,
+                AvailableTickets = e.AvailableTickets,
                 OrganizationName = e.Organization != null ? e.Organization.Name : null
             })
             .FirstOrDefaultAsync(ct);
@@ -116,6 +122,7 @@ public class EventsController(AppDbContext db) : ControllerBase
     {
         var item = await db.Events
             .AsNoTracking()
+            .Include(e => e.Organization)
             .FirstOrDefaultAsync(e => e.Id == id, ct);
 
         return item is null ? NotFoundResult() : Ok(ToResponse(item));
@@ -139,6 +146,7 @@ public class EventsController(AppDbContext db) : ControllerBase
 
         db.Events.Add(item);
         await db.SaveChangesAsync(ct);
+        await db.Entry(item).Reference(e => e.Organization).LoadAsync(ct);
 
         return CreatedAtAction(nameof(GetById), new { id = item.Id }, ToResponse(item));
     }
@@ -164,6 +172,7 @@ public class EventsController(AppDbContext db) : ControllerBase
 
         Apply(request, item);
         await db.SaveChangesAsync(ct);
+        await db.Entry(item).Reference(e => e.Organization).LoadAsync(ct);
 
         return Ok(ToResponse(item));
     }
@@ -217,10 +226,15 @@ public class EventsController(AppDbContext db) : ControllerBase
         Id = item.Id,
         Title = item.Title,
         Category = item.Category,
+        Description = item.Description,
         Venue = item.Venue,
         City = item.City,
         Date = item.EventDate,
-        Price = item.StartingPrice
+        Price = item.StartingPrice,
+        OrganizationId = item.OrganizationId,
+        OrganizationName = item.Organization?.Name,
+        TotalTickets = item.TotalTickets,
+        AvailableTickets = item.AvailableTickets
     };
 
     private NotFoundObjectResult NotFoundResult() =>
