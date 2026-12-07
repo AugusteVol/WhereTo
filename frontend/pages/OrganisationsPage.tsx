@@ -1,11 +1,16 @@
 import { useEffect, useState } from "react";
 import type { Organization } from "../types/organization";
 import Header from "../components/header";
+import EditOrganisation from "../components/editOrganisation";
+import { useAuth } from "../src/auth";
 
 export default function OrganisationsPage() {
+  const { status, role } = useAuth();
   const [organisations, setOrganisations] = useState<Organization[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [organisationToEdit, setOrganisationToEdit] = useState<Organization | null>(null);
+  const isAdmin = status === "authenticated" && role === "Admin";
 
   useEffect(() => {
     let cancelled = false;
@@ -40,6 +45,17 @@ export default function OrganisationsPage() {
     <section>
       <Header />
       <h1>Organisations</h1>
+      {organisationToEdit && isAdmin && (
+        <EditOrganisation
+          key={organisationToEdit.id}
+          organisation={organisationToEdit}
+          onClose={() => setOrganisationToEdit(null)}
+          onSaved={(updated) => {
+            setOrganisations((current) => current.map((organisation) => organisation.id === updated.id ? updated : organisation));
+            setOrganisationToEdit(null);
+          }}
+        />
+      )}
       {loading && <p>Loading organisations, wait...</p>}
       {error && <p>Couldn't load organisations: {error}</p>}
       {!loading && !error && organisations.length === 0 && <p>No organisations found.</p>}
@@ -54,6 +70,11 @@ export default function OrganisationsPage() {
                 Website: <a href={organisation.website} target="_blank" rel="noreferrer">{organisation.website}</a>
               </p>
             )}
+            <p>{organisation.isApproved ? "Approved" : "Not approved"}</p>
+            {isAdmin && (
+              <button type="button" onClick={() => setOrganisationToEdit(organisation)}>Edit organisation</button>
+            )}
+            
           </li>
         ))}
       </ul>
