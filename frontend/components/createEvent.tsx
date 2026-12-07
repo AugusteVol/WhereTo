@@ -1,11 +1,13 @@
 import { useState, type SubmitEvent } from "react";
 import type { EventRequest } from "../types/event";
+import { useAuth } from "../src/auth";
 
 type CreateEventProps = {
     onClose: () => void;
 };
 
 export default function CreateEvent({ onClose }: CreateEventProps) {
+    const { authenticatedFetch } = useAuth();
     const [title, setTitle] = useState("");
     const [category, setCategory] = useState("");
     const [description, setDescription] = useState("");
@@ -35,12 +37,16 @@ export default function CreateEvent({ onClose }: CreateEventProps) {
         };
 
         try {
-            const response = await fetch("/api/events", {
+            const response = await authenticatedFetch("/api/events", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(body),
             });
 
+            if (response.status === 403) {
+                setError("You do not have permission to create events.");
+                return;
+            }
             if (!response.ok) {
                 const problem = await response.json().catch(() => null);
                 setError(problem?.title ?? `Request failed with status ${response.status}`);
@@ -48,8 +54,8 @@ export default function CreateEvent({ onClose }: CreateEventProps) {
             }
 
             onClose();
-        } catch {
-            setError("Network error, please try again.");
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "Network error, please try again.");
         } finally {
             setSubmitting(false);
         }

@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import Header from "../components/header";
 import { useEffect, useState } from "react";
 import type { EventItem } from "../types/event";
@@ -40,23 +39,14 @@ export default function HomePage() {
     };
   },[])
 
-  if (loading) return <p>Loading event, wait...</p>
-  if (error) return <p>Couldn't load event: {error}</p>
-  if(!event) return <p>No event found.</p>
-
   return(
     <section>
       <Header />
-      <Link to="/register" role="button">
-        Register
-      </Link>
-      <Link to="/login" role="button">
-        Login
-      </Link>
       <h1>HomePage</h1>
-      <p>
-        {event.title}
-      </p>
+      {loading && <p>Loading event, wait...</p>}
+      {error && <p>Couldn't load event: {error}</p>}
+      {!loading && !error && !event && <p>No event found.</p>}
+      {event && <p>{event.title}</p>}
     </section>
   );
 }

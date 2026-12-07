@@ -12,14 +12,22 @@ namespace WhereTo.Api.Controllers;
 [Route("api/accounts")]
 [Produces("application/json")]
 [Authorize]
-public class AccountsController(AppDbContext db, JwtTokenService tokens) : ControllerBase
+public class AccountsController(AppDbContext db, JwtTokenService tokens, IWebHostEnvironment environment) : ControllerBase
 {
+    private const string RefreshCookie = "whereto_refresh";
+    private const string RequestHeader = "X-WhereTo-Request";
+
+    /// <summary>Autentifikuoja paskyrą ir nustato HttpOnly refresh slapuką.</summary>
+    /// <remarks>Reikalinga antraštė X-WhereTo-Request: 1.</remarks>
     [HttpPost("login")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<AuthResponse>> Login(LoginRequest request, CancellationToken ct)
     {
+        if (!HasRequestHeader()) return InvalidRequestHeader();
+
         var account = await db.Accounts
             .SingleOrDefaultAsync(a => a.Email == request.Email.Trim(), ct);
 
@@ -32,56 +40,71 @@ public class AccountsController(AppDbContext db, JwtTokenService tokens) : Contr
             });
         }
 
-        var response = CreateAuthResponse(account);
+        var (response, refreshToken, refreshExpiresAt) = CreateAuthResponse(account);
         await db.SaveChangesAsync(ct);
+        SetRefreshCookie(refreshToken, refreshExpiresAt);
+        Response.Headers.CacheControl = "no-store";
         return Ok(response);
     }
 
-    /// <summary>Atnaujina trumpalaikį prieigos tokeną naudojant refresh tokeną.</summary>
+    /// <summary>Atnaujina prieigos tokeną ir rotuoja HttpOnly refresh slapuką.</summary>
+    /// <remarks>Reikalinga antraštė X-WhereTo-Request: 1.</remarks>
     [HttpPost("refresh")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
-    public async Task<ActionResult<AuthResponse>> Refresh(RefreshTokenRequest request, CancellationToken ct)
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<AuthResponse>> Refresh(CancellationToken ct)
     {
-        var tokenHash = JwtTokenService.HashRefreshToken(request.RefreshToken);
+        if (!HasRequestHeader()) return InvalidRequestHeader();
+
+        if (!Request.Cookies.TryGetValue(RefreshCookie, out var refreshToken))
+            return InvalidRefreshToken();
+
+        var tokenHash = JwtTokenService.HashRefreshToken(refreshToken);
         var storedToken = await db.RefreshTokens
+            .AsNoTracking()
             .Include(token => token.Account)
             .SingleOrDefaultAsync(token => token.TokenHash == tokenHash, ct);
 
-        if (storedToken is null ||
-            storedToken.RevokedAt.HasValue ||
-            storedToken.ExpiresAt <= DateTime.UtcNow)
-        {
-            return Unauthorized(new ProblemDetails
-            {
-                Status = StatusCodes.Status401Unauthorized,
-                Title = "Invalid or expired refresh token."
-            });
-        }
+        if (storedToken is null) return InvalidRefreshToken();
 
-        storedToken.RevokedAt = DateTime.UtcNow;
-        var response = CreateAuthResponse(storedToken.Account);
+        var now = DateTime.UtcNow;
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var revoked = await db.RefreshTokens
+            .Where(token => token.Id == storedToken.Id && token.RevokedAt == null && token.ExpiresAt > now)
+            .ExecuteUpdateAsync(update => update.SetProperty(token => token.RevokedAt, now), ct);
+        if (revoked == 0) return InvalidRefreshToken();
+
+        var (response, nextRefreshToken, refreshExpiresAt) = CreateAuthResponse(storedToken.Account);
         await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        SetRefreshCookie(nextRefreshToken, refreshExpiresAt);
+        Response.Headers.CacheControl = "no-store";
         return Ok(response);
     }
 
-    /// <summary>Atšaukia refresh tokeną ir užbaigia sesiją.</summary>
+    /// <summary>Atšaukia refresh slapuko tokeną ir užbaigia sesiją.</summary>
+    /// <remarks>Reikalinga antraštė X-WhereTo-Request: 1.</remarks>
     [HttpPost("logout")]
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public async Task<IActionResult> Logout(RefreshTokenRequest request, CancellationToken ct)
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> Logout(CancellationToken ct)
     {
-        var tokenHash = JwtTokenService.HashRefreshToken(request.RefreshToken);
-        var storedToken = await db.RefreshTokens
-            .SingleOrDefaultAsync(token => token.TokenHash == tokenHash, ct);
+        if (!HasRequestHeader()) return InvalidRequestHeader();
 
-        if (storedToken is not null && !storedToken.RevokedAt.HasValue)
+        if (Request.Cookies.TryGetValue(RefreshCookie, out var refreshToken))
         {
-            storedToken.RevokedAt = DateTime.UtcNow;
-            await db.SaveChangesAsync(ct);
+            var tokenHash = JwtTokenService.HashRefreshToken(refreshToken);
+            var now = DateTime.UtcNow;
+            await db.RefreshTokens
+                .Where(token => token.TokenHash == tokenHash && token.RevokedAt == null)
+                .ExecuteUpdateAsync(update => update.SetProperty(token => token.RevokedAt, now), ct);
         }
 
+        Response.Cookies.Delete(RefreshCookie, CookieOptions());
+        Response.Headers.CacheControl = "no-store";
         return NoContent();
     }
 
@@ -179,7 +202,7 @@ public class AccountsController(AppDbContext db, JwtTokenService tokens) : Contr
             Title = "Account not found."
         });
 
-    private AuthResponse CreateAuthResponse(Account account)
+    private (AuthResponse Response, string RefreshToken, DateTime RefreshExpiresAt) CreateAuthResponse(Account account)
     {
         var accessToken = tokens.CreateAccessToken(account);
         var refreshToken = tokens.CreateRefreshToken();
@@ -192,13 +215,40 @@ public class AccountsController(AppDbContext db, JwtTokenService tokens) : Contr
             CreatedAt = DateTime.UtcNow
         });
 
-        return new AuthResponse
+        return (new AuthResponse
         {
             Token = accessToken.Token,
             ExpiresAt = accessToken.ExpiresAt,
-            RefreshToken = refreshToken.Token,
-            RefreshTokenExpiresAt = refreshToken.ExpiresAt,
             Account = ToResponse(account)
-        };
+        }, refreshToken.Token, refreshToken.ExpiresAt);
+    }
+
+    private bool HasRequestHeader() => Request.Headers[RequestHeader] == "1";
+
+    private ObjectResult InvalidRequestHeader() => StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails
+    {
+        Status = StatusCodes.Status403Forbidden,
+        Title = "Missing or invalid request header."
+    });
+
+    private UnauthorizedObjectResult InvalidRefreshToken() => Unauthorized(new ProblemDetails
+    {
+        Status = StatusCodes.Status401Unauthorized,
+        Title = "Invalid or expired refresh token."
+    });
+
+    private CookieOptions CookieOptions() => new()
+    {
+        HttpOnly = true,
+        Secure = !environment.IsDevelopment() || Request.IsHttps,
+        SameSite = SameSiteMode.Strict,
+        Path = "/api/accounts"
+    };
+
+    private void SetRefreshCookie(string token, DateTime expiresAt)
+    {
+        var options = CookieOptions();
+        options.Expires = new DateTimeOffset(expiresAt);
+        Response.Cookies.Append(RefreshCookie, token, options);
     }
 }

@@ -27,7 +27,7 @@ export default function RegisterPage() {
         return;
       }
 
-      navigate("/");
+      navigate("/login", { state: { registered: true } });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unknown error");
     } finally {
