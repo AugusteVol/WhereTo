@@ -127,6 +127,7 @@ public class TicketsController(AppDbContext db) : ControllerBase
 
     /// <summary>Nuperka vieną bilietą į renginį prisijungusiai paskyrai.</summary>
     [HttpPost("purchase/{eventId:int}")]
+    [Authorize]
     [ProducesResponseType(typeof(TicketResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
