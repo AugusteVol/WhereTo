@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
@@ -122,6 +123,96 @@ public class TicketsController(AppDbContext db) : ControllerBase
         response.Links = TicketLinks(response.Id);
 
         return CreatedAtAction(nameof(GetAll), response);
+    }
+
+    /// <summary>Nuperka vieną bilietą į renginį prisijungusiai paskyrai.</summary>
+    [HttpPost("purchase/{eventId:int}")]
+    [ProducesResponseType(typeof(TicketResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<TicketResponse>> Purchase(int eventId, CancellationToken ct)
+    {
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var accountId))
+        {
+            return Unauthorized();
+        }
+
+        var purchasedEvent = await db.Events
+            .AsNoTracking()
+            .Where(e => e.Id == eventId)
+            .Select(e => new { e.StartingPrice })
+            .FirstOrDefaultAsync(ct);
+
+        if (purchasedEvent is null)
+        {
+            return NotFound(new ProblemDetails
+            {
+                Status = StatusCodes.Status404NotFound,
+                Title = "Event not found."
+            });
+        }
+
+        if (!await db.Accounts.AnyAsync(a => a.Id == accountId, ct))
+        {
+            return NotFound(new ProblemDetails
+            {
+                Status = StatusCodes.Status404NotFound,
+                Title = "Account not found."
+            });
+        }
+
+        // Atominis sumažinimas: jei bilietų nebeliko, nieko nekeičiama ir grąžinama 409.
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
+        var reserved = await db.Events
+            .Where(e => e.Id == eventId && e.AvailableTickets > 0)
+            .ExecuteUpdateAsync(update => update.SetProperty(
+                e => e.AvailableTickets,
+                e => e.AvailableTickets - 1), ct);
+
+        if (reserved == 0)
+        {
+            return Conflict(new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "Tickets sold out.",
+                Detail = "No tickets are available for this event."
+            });
+        }
+
+        var ticket = new Ticket
+        {
+            EventId = eventId,
+            AccountId = accountId,
+            Price = purchasedEvent.StartingPrice,
+            PurchasedAt = DateTime.UtcNow
+        };
+
+        db.Tickets.Add(ticket);
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+
+        var response = await db.Tickets
+            .AsNoTracking()
+            .Where(t => t.Id == ticket.Id)
+            .Select(t => new TicketResponse
+            {
+                Id = t.Id,
+                EventId = t.EventId,
+                EventTitle = t.Event.Title,
+                Category = t.Event.Category,
+                Venue = t.Event.Venue,
+                City = t.Event.City,
+                Date = t.Event.EventDate,
+                Price = t.Price,
+                PurchasedAt = t.PurchasedAt
+            })
+            .SingleAsync(ct);
+
+        response.Links = TicketLinks(response.Id);
+
+        return CreatedAtAction(nameof(GetOwner), new { ticketId = response.Id }, response);
     }
 
     /// <summary>Atnaujina bilieto informaciją.</summary>
