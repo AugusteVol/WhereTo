@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { EventItem } from "../types/event";
 import CreateEvent from "../components/createEvent";
+import DeleteEvent from "../components/deleteEvent";
 import Header from "../components/header";
 import { useAuth } from "../src/auth";
 
@@ -10,6 +11,11 @@ export default function EventsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
+  const [eventToDelete, setEventToDelete] = useState<EventItem | null>(null);
+
+  useEffect(() => {
+    if (status !== "authenticated" || role !== "Admin") setEventToDelete(null);
+  }, [status, role]);
 
   useEffect(() => {
     let cancelled = false;
@@ -50,6 +56,16 @@ export default function EventsPage() {
         <button onClick={() => setShowCreate(true)}>Create event</button>
       )}
       {showCreate && status === "authenticated" && role === "Admin" && <CreateEvent onClose={() => setShowCreate(false)} />}
+      {eventToDelete && status === "authenticated" && role === "Admin" && (
+        <DeleteEvent
+          event={eventToDelete}
+          onClose={() => setEventToDelete(null)}
+          onDeleted={(id) => {
+            setEvents((current) => current.filter((event) => event.id !== id));
+            setEventToDelete(null);
+          }}
+        />
+      )}
       {loading && <p>Loading events, wait...</p>}
       {error && <p>Couldn't load events: {error}</p>}
       {!loading && !error && events.length === 0 && <p>No events found.</p>}
@@ -70,6 +86,9 @@ export default function EventsPage() {
               {new Date(event.date).toLocaleString()} — {event.price} €
             </p>
             <button>Pirkti bilietą</button>
+            {status === "authenticated" && role === "Admin" && (
+              <button type="button" onClick={() => setEventToDelete(event)}>Delete event</button>
+            )}
           </li>
         ))}
       </ul>

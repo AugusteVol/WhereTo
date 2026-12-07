@@ -41,6 +41,11 @@ export default function Header() {
         <button type="button">Search</button>
       </div>
       <div>
+        <Link to="/" role="button">
+          Home
+        </Link>
+      </div>
+      <div>
         <Link to="/events" role="button">
           Events
         </Link>
