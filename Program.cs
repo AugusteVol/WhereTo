@@ -43,14 +43,6 @@ builder.Services.AddAuthorization();
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails(); // vienodas klaidų formatas (RFC 7807)
 
-// Reactas
-//var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
-//    ?? ["http://localhost:5173"];
-//
-//builder.Services.AddCors(options =>
-//    options.AddPolicy("Client", policy =>
-//        policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()));
-
 // Swaggeris
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
@@ -79,6 +71,10 @@ await using (var scope = app.Services.CreateAsyncScope())
     await db.Database.EnsureCreatedAsync(); // sukuria whereto.db ir lenteles, jei jų dar nėra
     await EnsureAuthenticationColumnsAsync(sqlite.ToString());
     await EnsureRefreshTokensTableAsync(sqlite.ToString());
+}
+
+if (app.Environment.IsDevelopment())
+{
     await OrganizationSeeder.SeedAsync(db);
     await EventSeeder.SeedAsync(db);
     await AccountSeeder.SeedAsync(db);
@@ -97,10 +93,14 @@ if (app.Environment.IsDevelopment())
     app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();
 }
 
-app.UseCors("Client");
+//app.UseCors("Client");
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapFallbackToFile("index.html");
 
 app.Run();
 
