@@ -154,18 +154,42 @@ public class AccountsController(AppDbContext db, JwtTokenService tokens, IWebHos
         return CreatedAtAction(nameof(GetById), new { accountId = account.Id }, ToResponse(account));
     }
 
-    /// <summary>Grąžina prisijungusios paskyros bilietus.</summary>
+    /// <summary>Grąžina prisijungusios paskyros bilietus puslapiais (pageSize 1–10).</summary>
     [HttpGet("me/tickets")]
-    [ProducesResponseType(typeof(IEnumerable<TicketResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(PagedTicketResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<ActionResult<IEnumerable<TicketResponse>>> GetMyTickets(CancellationToken ct)
+    public async Task<ActionResult<PagedTicketResponse>> GetMyTickets(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 10,
+        CancellationToken ct = default)
     {
+        if (page < 1 || pageSize < 1 || pageSize > 10)
+        {
+            ModelState.AddModelError(nameof(page), "Page must be at least 1 and pageSize must be between 1 and 10.");
+            return ValidationProblem(ModelState);
+        }
+
         if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var accountId))
         {
             return Unauthorized();
         }
 
-        return Ok(await LoadTicketsAsync(accountId, ct));
+        var query = TicketsQuery(accountId).OrderBy(t => t.Id);
+        var totalCount = await query.CountAsync(ct);
+        var items = await query
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(ct);
+
+        return Ok(new PagedTicketResponse
+        {
+            Items = items,
+            Page = page,
+            PageSize = pageSize,
+            TotalCount = totalCount,
+            TotalPages = (int)Math.Ceiling(totalCount / (double)pageSize)
+        });
     }
 
     /// <summary>Grąžina paskyrai priklausančius bilietus. Leidžiama tik savininkui arba administratoriui.</summary>
@@ -189,13 +213,13 @@ public class AccountsController(AppDbContext db, JwtTokenService tokens, IWebHos
             });
         }
 
-        return Ok(await LoadTicketsAsync(accountId, ct));
+        return Ok(await TicketsQuery(accountId).ToListAsync(ct));
     }
 
     private bool IsCurrentAccount(int accountId) =>
         int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var currentId) && currentId == accountId;
 
-    private Task<List<TicketResponse>> LoadTicketsAsync(int accountId, CancellationToken ct) =>
+    private IQueryable<TicketResponse> TicketsQuery(int accountId) =>
         db.Tickets
             .AsNoTracking()
             .Where(t => t.AccountId == accountId)
@@ -210,10 +234,8 @@ public class AccountsController(AppDbContext db, JwtTokenService tokens, IWebHos
                 Date = t.Event.EventDate,
                 Price = t.Price,
                 PurchasedAt = t.PurchasedAt
-            })
-            .ToListAsync(ct);
+            });
 
-    
     private static AccountResponse ToResponse(Account account) => new()
     {
         Id = account.Id,
