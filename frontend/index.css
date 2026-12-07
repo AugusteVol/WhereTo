@@ -76,7 +76,6 @@ a:hover {
 }
 
 .header-top,
-.header-bottom,
 .header-nav {
   display: flex;
   flex-wrap: wrap;
@@ -91,7 +90,7 @@ a:hover {
 .header-top h1 {
   margin: 0;
   color: #fff8ec;
-  font-size: 1.8rem;
+  font-size: 2rem;
   letter-spacing: -0.04em;
 }
 
@@ -102,17 +101,15 @@ a:hover {
   gap: 12px;
 }
 
-.header-bottom input {
-  flex: 1 1 200px;
-  min-width: 0;
-}
-
 .header-nav {
   padding-top: 14px;
   border-top: 1px solid rgb(255 248 236 / 24%);
 }
 
 .header-nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 8px 13px;
   color: #fff8ec;
   text-decoration: none;
