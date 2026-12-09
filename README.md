@@ -1,5 +1,6 @@
 # WhereTo
 
+Nuoroda: whereto-ftfuhpb3abgegrgj.austriaeast-01.azurewebsites.net
 
 ## Paleidimas
 
