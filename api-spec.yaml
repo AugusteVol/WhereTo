@@ -1,0 +1,1024 @@
+openapi: 3.0.3
+info:
+  title: WhereTo API
+  version: 1.0.0
+  description: |
+    API for accounts, organizations, events, and tickets. Dates and times are
+    ISO 8601 strings. Administrative operations require an access token with
+    the Admin role. A 500 response describes production error handling;
+    development errors can have a different format.
+servers:
+  - url: http://localhost:5000
+    description: Local development profile
+tags:
+  - name: Health
+  - name: Accounts
+  - name: Events
+  - name: Organizations
+  - name: Tickets
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: whereto_refresh
+  parameters:
+    id:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, format: int32 }
+      example: 1
+    accountId:
+      name: accountId
+      in: path
+      required: true
+      schema: { type: integer, format: int32 }
+      example: 1
+    eventId:
+      name: eventId
+      in: path
+      required: true
+      schema: { type: integer, format: int32 }
+      example: 1
+    ticketId:
+      name: ticketId
+      in: path
+      required: true
+      schema: { type: integer, format: int32 }
+      example: 1
+    requestHeader:
+      name: X-WhereTo-Request
+      in: header
+      required: true
+      description: Required for login, refresh, and logout.
+      schema: { type: string, enum: ['1'] }
+      example: '1'
+    page:
+      name: page
+      in: query
+      schema: { type: integer, format: int32, minimum: 1, default: 1 }
+      example: 1
+    adminPageSize:
+      name: pageSize
+      in: query
+      schema: { type: integer, format: int32, minimum: 1, maximum: 100, default: 10 }
+      example: 10
+    myPageSize:
+      name: pageSize
+      in: query
+      schema: { type: integer, format: int32, minimum: 1, maximum: 10, default: 10 }
+      example: 10
+    optionalRefreshCookie:
+      name: whereto_refresh
+      in: cookie
+      required: false
+      description: If present, the refresh token is revoked.
+      schema: { type: string }
+      example: example-refresh-token
+  schemas:
+    AccountRequest:
+      type: object
+      required: [name, email, password]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 150 }
+        email: { type: string, format: email, minLength: 1, maxLength: 150 }
+        password: { type: string, minLength: 6, maxLength: 100, writeOnly: true }
+      example: &accountRequest
+        name: Alex Example
+        email: alex@example.com
+        password: example-password
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, minLength: 1, maxLength: 150 }
+        password: { type: string, minLength: 1, writeOnly: true }
+      example: &loginRequest
+        email: alex@example.com
+        password: example-password
+    Account:
+      type: object
+      properties:
+        id: { type: integer, format: int32 }
+        name: { type: string }
+        email: { type: string, format: email }
+      example: &account
+        id: 1
+        name: Alex Example
+        email: alex@example.com
+    AuthResponse:
+      type: object
+      properties:
+        token: { type: string, description: Short-lived bearer access token. }
+        expiresAt: { type: string, format: date-time }
+        account: { $ref: '#/components/schemas/Account' }
+      example: &authResponse
+        token: example.jwt.access-token
+        expiresAt: '2027-01-01T12:15:00Z'
+        account: *account
+    EventRequest:
+      type: object
+      required: [title, category, venue, city]
+      description: Omitted numeric and date fields use their .NET default values.
+      properties:
+        organizationId: { type: integer, format: int32, nullable: true }
+        title: { type: string, minLength: 1, maxLength: 100 }
+        category: { type: string, minLength: 1, maxLength: 80 }
+        description: { type: string, nullable: true }
+        venue: { type: string, minLength: 1, maxLength: 150 }
+        city: { type: string, minLength: 1, maxLength: 100 }
+        date: { type: string, format: date-time }
+        price: { type: number, format: decimal, minimum: 0, maximum: 1000 }
+        totalTickets: { type: integer, format: int32, minimum: 0 }
+        availableTickets: { type: integer, format: int32, minimum: 0 }
+      example: &eventRequest
+        organizationId: 1
+        title: Film Night
+        category: Film
+        description: An evening of films.
+        venue: City Hall
+        city: Vilnius
+        date: '2027-06-01T18:00:00Z'
+        price: 15.5
+        totalTickets: 100
+        availableTickets: 90
+    Event:
+      type: object
+      properties:
+        id: { type: integer, format: int32 }
+        title: { type: string }
+        category: { type: string }
+        description: { type: string, nullable: true }
+        venue: { type: string }
+        city: { type: string }
+        date: { type: string, format: date-time }
+        price: { type: number, format: decimal }
+        organizationName: { type: string, nullable: true }
+        organizationId: { type: integer, format: int32, nullable: true }
+        totalTickets: { type: integer, format: int32 }
+        availableTickets: { type: integer, format: int32 }
+      example: &event
+        id: 1
+        title: Film Night
+        category: Film
+        description: An evening of films.
+        venue: City Hall
+        city: Vilnius
+        date: '2027-06-01T18:00:00Z'
+        price: 15.5
+        organizationName: City Arts
+        organizationId: 1
+        totalTickets: 100
+        availableTickets: 90
+    EventAvailability:
+      type: object
+      properties:
+        eventId: { type: integer, format: int32 }
+        totalTickets: { type: integer, format: int32 }
+        availableTickets: { type: integer, format: int32 }
+        soldTickets: { type: integer, format: int32 }
+      example: &availability
+        eventId: 1
+        totalTickets: 100
+        availableTickets: 90
+        soldTickets: 10
+    OrganizationRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 150 }
+        description: { type: string, nullable: true }
+        email: { type: string, format: email, maxLength: 150, nullable: true }
+        website: { type: string, format: uri, maxLength: 255, nullable: true }
+        isApproved: { type: boolean, default: false }
+      example: &organizationRequest
+        name: City Arts
+        description: A cultural event organizer.
+        email: info@example.com
+        website: https://example.com
+        isApproved: true
+    Organization:
+      type: object
+      properties:
+        id: { type: integer, format: int32 }
+        name: { type: string }
+        description: { type: string, nullable: true }
+        email: { type: string, format: email, nullable: true }
+        website: { type: string, format: uri, nullable: true }
+        isApproved: { type: boolean }
+        createdAt: { type: string, format: date-time, nullable: true }
+      example: &organization
+        id: 1
+        name: City Arts
+        description: A cultural event organizer.
+        email: info@example.com
+        website: https://example.com
+        isApproved: true
+        createdAt: '2027-01-01T12:00:00Z'
+    TicketRequest:
+      type: object
+      description: Omitted price and purchasedAt use their .NET default values.
+      properties:
+        eventId: { type: integer, format: int32, minimum: 1 }
+        accountId: { type: integer, format: int32, minimum: 1 }
+        price: { type: number, format: decimal, minimum: 0, maximum: 1000 }
+        purchasedAt: { type: string, format: date-time }
+      example: &ticketRequest
+        eventId: 1
+        accountId: 1
+        price: 15.5
+        purchasedAt: '2027-01-01T12:00:00Z'
+    HypermediaLink:
+      type: object
+      properties:
+        rel: { type: string }
+        href: { type: string }
+        method: { type: string }
+    Ticket:
+      type: object
+      properties:
+        id: { type: integer, format: int32 }
+        eventId: { type: integer, format: int32 }
+        eventTitle: { type: string }
+        category: { type: string }
+        venue: { type: string }
+        city: { type: string }
+        date: { type: string, format: date-time }
+        price: { type: number, format: decimal }
+        purchasedAt: { type: string, format: date-time }
+        links:
+          type: array
+          nullable: true
+          items: { $ref: '#/components/schemas/HypermediaLink' }
+      example: &ticket
+        id: 1
+        eventId: 1
+        eventTitle: Film Night
+        category: Film
+        venue: City Hall
+        city: Vilnius
+        date: '2027-06-01T18:00:00Z'
+        price: 15.5
+        purchasedAt: '2027-01-01T12:00:00Z'
+        links:
+          - { rel: owner, href: /api/tickets/1/owner, method: GET }
+          - { rel: update, href: /api/tickets/1, method: PUT }
+          - { rel: delete, href: /api/tickets/1, method: DELETE }
+    PagedTickets:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Ticket' }
+        page: { type: integer, format: int32 }
+        pageSize: { type: integer, format: int32 }
+        totalCount: { type: integer, format: int32 }
+        totalPages: { type: integer, format: int32 }
+        links:
+          type: array
+          items: { $ref: '#/components/schemas/HypermediaLink' }
+      example: &pagedTickets
+        items: [*ticket]
+        page: 1
+        pageSize: 10
+        totalCount: 1
+        totalPages: 1
+        links:
+          - { rel: self, href: '/api/tickets?page=1&pageSize=10', method: GET }
+    TicketOwner:
+      type: object
+      properties:
+        accountId: { type: integer, format: int32 }
+        name: { type: string }
+        email: { type: string, format: email }
+      example: &ticketOwner
+        accountId: 1
+        name: Alex Example
+        email: alex@example.com
+    Problem:
+      type: object
+      properties:
+        type: { type: string, nullable: true }
+        title: { type: string, nullable: true }
+        status: { type: integer, format: int32, nullable: true }
+        detail: { type: string, nullable: true }
+        instance: { type: string, nullable: true }
+      additionalProperties: true
+    ValidationProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          properties:
+            errors:
+              type: object
+              additionalProperties:
+                type: array
+                items: { type: string }
+  responses:
+    BadRequest:
+      description: Invalid JSON, request validation, or query parameter validation.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ValidationProblem' }
+          example:
+            type: https://tools.ietf.org/html/rfc9110#section-15.5.1
+            title: One or more validation errors occurred.
+            status: 400
+            errors:
+              name: ['The Name field is required.']
+            traceId: 00-example-trace-id
+    Unauthorized:
+      description: Missing, invalid, or expired bearer token; the response has no body.
+      headers:
+        WWW-Authenticate:
+          schema: { type: string }
+          example: Bearer
+    Forbidden:
+      description: Authenticated user lacks the required role or ownership; the response has no body.
+    NoContent:
+      description: The operation succeeded; the response has no body.
+    UnsupportedMediaType:
+      description: The request body has an unsupported media type; the response has no body.
+    ServerError:
+      description: Unexpected server error. In production the error is returned as problem details.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example:
+            type: https://tools.ietf.org/html/rfc9110#section-15.6.1
+            title: An error occurred while processing your request.
+            status: 500
+    InvalidHeader:
+      description: X-WhereTo-Request is missing or is not 1.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example: { status: 403, title: Missing or invalid request header. }
+    InvalidLogin:
+      description: The email or password is invalid.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example: { status: 401, title: Invalid email or password. }
+    InvalidRefresh:
+      description: The refresh cookie is missing, invalid, expired, or revoked.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example: { status: 401, title: Invalid or expired refresh token. }
+    AccountNotFound:
+      description: Account not found.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example: { status: 404, title: Account not found. }
+    EventNotFound:
+      description: Event not found.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example: { status: 404, title: Event not found. }
+    OrganizationNotFound:
+      description: Organization not found.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example: { status: 404, title: Organization not found. }
+    TicketNotFound:
+      description: Ticket not found.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example: { status: 404, title: Ticket not found. }
+    EventOrOrganizationNotFound:
+      description: The event or the referenced organization was not found.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            event: { value: { status: 404, title: Event not found. } }
+            organization: { value: { status: 404, title: Organization not found. } }
+    EventOrAccountNotFound:
+      description: The event or account was not found.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            event: { value: { status: 404, title: Event not found. } }
+            account: { value: { status: 404, title: Account not found. } }
+    TicketEventOrAccountNotFound:
+      description: The ticket, event, or account was not found.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            ticket: { value: { status: 404, title: Ticket not found. } }
+            event: { value: { status: 404, title: Event not found. } }
+            account: { value: { status: 404, title: Account not found. } }
+    SoldOut:
+      description: No tickets are available for the event.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example: { status: 409, title: Tickets sold out., detail: No tickets are available for this event. }
+    AuthSuccess:
+      description: Access token returned and refresh cookie set.
+      headers:
+        Set-Cookie:
+          description: HttpOnly, SameSite=Strict; Secure outside development or on HTTPS.
+          schema: { type: string }
+          example: 'whereto_refresh=example-refresh-token; path=/api/accounts; httponly; samesite=strict'
+        Cache-Control:
+          schema: { type: string }
+          example: no-store
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/AuthResponse' }
+          example: *authResponse
+    EventSuccess:
+      description: Event returned.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Event' }
+          example: *event
+    OrganizationSuccess:
+      description: Organization returned.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Organization' }
+          example: *organization
+    TicketSuccess:
+      description: Ticket returned.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Ticket' }
+          example: *ticket
+  requestBodies:
+    Account:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/AccountRequest' }
+          example: *accountRequest
+    Login:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/LoginRequest' }
+          example: *loginRequest
+    Event:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/EventRequest' }
+          example: *eventRequest
+    Organization:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/OrganizationRequest' }
+          example: *organizationRequest
+    Ticket:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/TicketRequest' }
+          example: *ticketRequest
+paths:
+  /api/health:
+    get:
+      tags: [Health]
+      summary: Check API health
+      operationId: getHealth
+      responses:
+        '200':
+          description: API is running.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string }
+              example: { status: ok }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/accounts:
+    post:
+      tags: [Accounts]
+      summary: Register an account
+      operationId: createAccount
+      requestBody: { $ref: '#/components/requestBodies/Account' }
+      responses:
+        '201':
+          description: Account created.
+          headers:
+            Location:
+              schema: { type: string }
+              example: /api/accounts/1
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Account' }
+              example: *account
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409':
+          description: An account with this email already exists.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example: { status: 409, title: An account with this email already exists. }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/accounts/login:
+    post:
+      tags: [Accounts]
+      summary: Log in and set a refresh cookie
+      operationId: login
+      parameters:
+        - { $ref: '#/components/parameters/requestHeader' }
+      requestBody: { $ref: '#/components/requestBodies/Login' }
+      responses:
+        '200': { $ref: '#/components/responses/AuthSuccess' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/InvalidLogin' }
+        '403': { $ref: '#/components/responses/InvalidHeader' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/accounts/refresh:
+    post:
+      tags: [Accounts]
+      summary: Rotate a refresh cookie and return a new access token
+      operationId: refresh
+      description: No request body. The refresh cookie is rotated on success.
+      security:
+        - refreshCookie: []
+      parameters:
+        - { $ref: '#/components/parameters/requestHeader' }
+      responses:
+        '200': { $ref: '#/components/responses/AuthSuccess' }
+        '401': { $ref: '#/components/responses/InvalidRefresh' }
+        '403': { $ref: '#/components/responses/InvalidHeader' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/accounts/logout:
+    post:
+      tags: [Accounts]
+      summary: Revoke the refresh token and clear its cookie
+      operationId: logout
+      description: No request body. Succeeds even if the cookie is absent.
+      parameters:
+        - { $ref: '#/components/parameters/requestHeader' }
+        - { $ref: '#/components/parameters/optionalRefreshCookie' }
+      responses:
+        '204':
+          description: Logged out; the response has no body.
+          headers:
+            Set-Cookie:
+              schema: { type: string }
+              example: 'whereto_refresh=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/api/accounts; httponly; samesite=strict'
+            Cache-Control:
+              schema: { type: string }
+              example: no-store
+        '403': { $ref: '#/components/responses/InvalidHeader' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/accounts/{accountId}:
+    get:
+      tags: [Accounts]
+      summary: Get an account
+      operationId: getAccount
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/accountId' }
+      responses:
+        '200':
+          description: Account returned.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Account' }
+              example: *account
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/AccountNotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/accounts/me/tickets:
+    get:
+      tags: [Accounts]
+      summary: List the current account's tickets
+      operationId: getMyTickets
+      description: Ticket links are null and collection links are empty on this endpoint.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/page' }
+        - { $ref: '#/components/parameters/myPageSize' }
+      responses:
+        '200':
+          description: Page of tickets.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PagedTickets' }
+              example:
+                items:
+                  - id: 1
+                    eventId: 1
+                    eventTitle: Film Night
+                    category: Film
+                    venue: City Hall
+                    city: Vilnius
+                    date: '2027-06-01T18:00:00Z'
+                    price: 15.5
+                    purchasedAt: '2027-01-01T12:00:00Z'
+                    links: null
+                page: 1
+                pageSize: 10
+                totalCount: 1
+                totalPages: 1
+                links: []
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/accounts/{accountId}/tickets:
+    get:
+      tags: [Accounts]
+      summary: List an account's tickets
+      operationId: getAccountTickets
+      description: Only the account owner or an administrator can access this endpoint. Ticket links are null.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/accountId' }
+      responses:
+        '200':
+          description: List of tickets.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Ticket' }
+              example:
+                - id: 1
+                  eventId: 1
+                  eventTitle: Film Night
+                  category: Film
+                  venue: City Hall
+                  city: Vilnius
+                  date: '2027-06-01T18:00:00Z'
+                  price: 15.5
+                  purchasedAt: '2027-01-01T12:00:00Z'
+                  links: null
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/AccountNotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/events:
+    get:
+      tags: [Events]
+      summary: List events
+      operationId: listEvents
+      responses:
+        '200':
+          description: List of events.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Event' }
+              example: [*event]
+        '500': { $ref: '#/components/responses/ServerError' }
+    post:
+      tags: [Events]
+      summary: Create an event
+      description: Requires the Admin role.
+      operationId: createEvent
+      security: [{ bearerAuth: [] }]
+      requestBody: { $ref: '#/components/requestBodies/Event' }
+      responses:
+        '201':
+          description: Event created.
+          headers:
+            Location:
+              schema: { type: string }
+              example: /api/events/1
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Event' }
+              example: *event
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/OrganizationNotFound' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/events/random:
+    get:
+      tags: [Events]
+      summary: Get a random event
+      operationId: getRandomEvent
+      responses:
+        '200': { $ref: '#/components/responses/EventSuccess' }
+        '404': { $ref: '#/components/responses/EventNotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/events/cities:
+    get:
+      tags: [Events]
+      summary: List distinct event cities
+      operationId: listEventCities
+      responses:
+        '200':
+          description: Nonempty city names.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { type: string }
+              example: [Vilnius, Kaunas]
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/events/{eventId}/availability:
+    get:
+      tags: [Events]
+      summary: Get ticket availability for an event
+      operationId: getEventAvailability
+      parameters:
+        - { $ref: '#/components/parameters/eventId' }
+      responses:
+        '200':
+          description: Ticket availability.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EventAvailability' }
+              example: *availability
+        '404': { $ref: '#/components/responses/EventNotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/events/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/id' }
+    get:
+      tags: [Events]
+      summary: Get an event
+      operationId: getEvent
+      responses:
+        '200': { $ref: '#/components/responses/EventSuccess' }
+        '404': { $ref: '#/components/responses/EventNotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    put:
+      tags: [Events]
+      summary: Update an event
+      description: Requires the Admin role.
+      operationId: updateEvent
+      security: [{ bearerAuth: [] }]
+      requestBody: { $ref: '#/components/requestBodies/Event' }
+      responses:
+        '200': { $ref: '#/components/responses/EventSuccess' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/EventOrOrganizationNotFound' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    delete:
+      tags: [Events]
+      summary: Delete an event
+      description: Requires the Admin role. Events with tickets cannot be deleted.
+      operationId: deleteEvent
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { $ref: '#/components/responses/NoContent' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/EventNotFound' }
+        '409':
+          description: The event still has tickets.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              example:
+                status: 409
+                title: Event cannot be deleted.
+                detail: The event has tickets. Delete or move those tickets before deleting the event.
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/organizations:
+    get:
+      tags: [Organizations]
+      summary: List organizations
+      operationId: listOrganizations
+      responses:
+        '200':
+          description: List of organizations.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Organization' }
+              example: [*organization]
+        '500': { $ref: '#/components/responses/ServerError' }
+    post:
+      tags: [Organizations]
+      summary: Create an organization
+      description: Requires the Admin role.
+      operationId: createOrganization
+      security: [{ bearerAuth: [] }]
+      requestBody: { $ref: '#/components/requestBodies/Organization' }
+      responses:
+        '201':
+          description: Organization created.
+          headers:
+            Location:
+              schema: { type: string }
+              example: /api/organizations/1
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Organization' }
+              example: *organization
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/organizations/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/id' }
+    get:
+      tags: [Organizations]
+      summary: Get an organization
+      operationId: getOrganization
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/OrganizationSuccess' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/OrganizationNotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    put:
+      tags: [Organizations]
+      summary: Update an organization
+      description: Requires the Admin role.
+      operationId: updateOrganization
+      security: [{ bearerAuth: [] }]
+      requestBody: { $ref: '#/components/requestBodies/Organization' }
+      responses:
+        '200': { $ref: '#/components/responses/OrganizationSuccess' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/OrganizationNotFound' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    delete:
+      tags: [Organizations]
+      summary: Delete an organization
+      description: Requires the Admin role. Events remain, with their organization set to null.
+      operationId: deleteOrganization
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { $ref: '#/components/responses/NoContent' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/OrganizationNotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/organizations/{id}/events:
+    get:
+      tags: [Organizations]
+      summary: List an organization's events
+      operationId: getOrganizationEvents
+      description: This projection leaves description and organization fields null and ticket counts at zero.
+      parameters:
+        - { $ref: '#/components/parameters/id' }
+      responses:
+        '200':
+          description: List of events.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Event' }
+              example:
+                - id: 1
+                  title: Film Night
+                  category: Film
+                  description: null
+                  venue: City Hall
+                  city: Vilnius
+                  date: '2027-06-01T18:00:00Z'
+                  price: 15.5
+                  organizationName: null
+                  organizationId: null
+                  totalTickets: 0
+                  availableTickets: 0
+        '404': { $ref: '#/components/responses/OrganizationNotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/tickets:
+    get:
+      tags: [Tickets]
+      summary: List all tickets
+      description: Requires the Admin role.
+      operationId: listTickets
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/page' }
+        - { $ref: '#/components/parameters/adminPageSize' }
+      responses:
+        '200':
+          description: Page of tickets with navigation links.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PagedTickets' }
+              example: *pagedTickets
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    post:
+      tags: [Tickets]
+      summary: Create a ticket for an account
+      description: Requires the Admin role. Reserves one available ticket.
+      operationId: createTicket
+      security: [{ bearerAuth: [] }]
+      requestBody: { $ref: '#/components/requestBodies/Ticket' }
+      responses:
+        '201':
+          description: Ticket created.
+          headers:
+            Location:
+              schema: { type: string }
+              example: /api/tickets
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ticket' }
+              example: *ticket
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/EventOrAccountNotFound' }
+        '409': { $ref: '#/components/responses/SoldOut' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/tickets/purchase/{eventId}:
+    post:
+      tags: [Tickets]
+      summary: Purchase a ticket for the current account
+      description: No request body. The ticket price is the event's starting price.
+      operationId: purchaseTicket
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/eventId' }
+      responses:
+        '201':
+          description: Ticket purchased.
+          headers:
+            Location:
+              schema: { type: string }
+              example: /api/tickets/1/owner
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ticket' }
+              example: *ticket
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/EventOrAccountNotFound' }
+        '409': { $ref: '#/components/responses/SoldOut' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/tickets/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/id' }
+    put:
+      tags: [Tickets]
+      summary: Update a ticket
+      description: Requires the Admin role.
+      operationId: updateTicket
+      security: [{ bearerAuth: [] }]
+      requestBody: { $ref: '#/components/requestBodies/Ticket' }
+      responses:
+        '200': { $ref: '#/components/responses/TicketSuccess' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/TicketEventOrAccountNotFound' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    delete:
+      tags: [Tickets]
+      summary: Delete a ticket
+      description: Only the owner or an administrator can delete a ticket. One place is returned to the event.
+      operationId: deleteTicket
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204': { $ref: '#/components/responses/NoContent' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/TicketNotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/tickets/{ticketId}/owner:
+    get:
+      tags: [Tickets]
+      summary: Get a ticket's owner
+      operationId: getTicketOwner
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/ticketId' }
+      responses:
+        '200':
+          description: Ticket owner returned.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TicketOwner' }
+              example: *ticketOwner
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/TicketNotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
